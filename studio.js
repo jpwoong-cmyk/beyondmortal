@@ -70,10 +70,10 @@ function finish(o){
       diffuseColor.rgb*=.977+.046*grain;`);
     };
   }
-  if(/Blue black|Ash pearl/.test(m.name)){m.roughness=.54;m.side=T.DoubleSide}
+  if(/Blue black|Ash pearl/.test(m.name)){m.roughness=.61;m.side=T.DoubleSide}
   if(m.name.startsWith("Loose hair")){m.side=T.DoubleSide;o.castShadow=false;m.roughness=.86}
   if(/Catchlights/.test(m.name)){m.emissive.setHex(0xffefdc);o.castShadow=false}
-  if(/Iris/.test(m.name)){m.roughness=.28;o.castShadow=false}
+  if(/Iris/.test(m.name)){m.roughness=.38;m.metalness=0;m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace("#include <opaque_fragment>","outgoingLight*=.57;\n#include <opaque_fragment>")};o.castShadow=false}
 }
 async function start(){
  const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
@@ -87,14 +87,14 @@ async function start(){
  for(const [x,y,z,c,p] of [[-1.65,3.4,4.4,0xffebd6,2.25],[3,1.9,3.5,0xdceafa,.69],[2,3,-3,0xb3e0ff,3.6],[-3,2,-3,0xffc880,2.4]]){
    const l=new T.DirectionalLight(c,p);l.position.set(x,y,z);l.target=target;scene.add(l);
    if(p===2.25){
-    l.castShadow=true;l.shadow.intensity=.55;l.shadow.mapSize.set(2048,2048);
+    l.castShadow=true;l.shadow.intensity=.41;l.shadow.mapSize.set(2048,2048);
     Object.assign(l.shadow.camera,{left:-1.05,right:1.05,top:1.1,bottom:-1.1,near:.1,far:12});
     l.shadow.camera.updateProjectionMatrix();l.shadow.bias=-.00014;l.shadow.normalBias=.0013;
    }
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  models=await Promise.all(['Male','Female'].map(async name=>{
-   const root=(await loader.loadAsync('assets/'+name.toLowerCase()+'.glb')).scene;
+   const root=(await loader.loadAsync('assets/'+name.toLowerCase()+'.glb?v=3')).scene;
    const person=root.getObjectByName(name);
    person.traverse(finish);scene.add(person);return person;
  }));
@@ -103,7 +103,7 @@ async function start(){
 // Browsers without WebGL use eight pre-rendered angles from the same meshes.
 let stills;
 async function fallback(){
- const response=await fetch('assets/angles.json');
+ const response=await fetch('assets/angles.json?v=3');
  if(!response.ok)throw Error('Missing turntable');
  const bank=await response.json();
  const views=[0,1].map(i=>{
